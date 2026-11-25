@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/**
+ * 把 build/publish.mpkg 上传到小米 IoT 开发者平台，并创建一条自定义插件版本。
+ *
+ * 登录由人工在浏览器完成。脚本不打开登录页。
+ * 凭证文件只需整段 Cookie，userId 和 xiaomiiot_ph 从 Cookie 里取。
+ * 放在 MIOT/script/.iot-auth.local.json，所有项目共用。
+ *
+ * 在插件项目目录执行时，型号读该目录 README.md，安装包默认是 build/publish.mpkg。
+ * 不在项目目录时，用 --project 指定项目路径。
+ *
+ * 目录：
+ * - const.js           路径和接口前缀
+ * - utils/auth.js      读取 Cookie
+ * - utils/client.js    平台请求
+ * - utils/resolve.js   切换企业组，并按型号查找产品和扩展程序
+ * - utils/publish.js   上传安装包并提交版本
+ *
+ * 用法：
+ *   node /Users/linsen/MIOT/script/upload/index.js
+ *   node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案"
+ *   node /Users/linsen/MIOT/script/upload/index.js --prepare-only
+ *   node /Users/linsen/MIOT/script/upload/index.js --project /path/to/project
+ */
+
+const fs = require("fs");
+const path = require("path");
+const { loadAuth } = require("./utils/auth");
+const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
+const { pickSources, uploadPackage, createVersion } = require("./utils/publish");
+
+/** 业务参数。产品 ID、插件 ID、企业组默认按项目 model 查询，命令行可覆盖。 */
+const DEFAULTS = {
+  model: "",
+  productId: "",
+  pluginId: null,
+  groupId: null,
+  modelPluginPattern: 1,
+  packType: 1,
+  changeLog: "问题修改222",
+  file: "",
+  project: "",
+  prepareOnly: false
+};
+
+/**
+ * 解析命令行。支持 --key value；--prepare-only 不带取值。
+ * @param {string[]} argv
+ */
+function parseArgs(argv) {
+  const options = { ...DEFAULTS };
+  for (let i = 0; i < argv.length; i += 1) {
+    const key = argv[i];
+    if (!key.startsWith("--")) continue;
+    if (key === "--prepare-only") {
+      options.prepareOnly = true;
+      continue;
+    }
+    const value = argv[i + 1];
+    if (value == null || value.startsWith("--")) {
+      throw new Error(`参数 ${key} 缺少取值`);
+    }
+    i += 1;
+    switch (key) {
+      case "--product-id":
+        options.productId = value;
+        break;
+      case "--plugin-id":
+        options.pluginId = Number(value);
+        break;
+      case "--group-id":
+        options.groupId = Number(value);
+        break;
+      case "--model":
+        options.model = value;
+        break;
+      case "--changelog":
+        options.changeLog = value;
+        break;
+      case "--file":
+        options.file = value;
+        break;
+      case "--project":
+        options.project = value;
+        break;
+      default:
+        throw new Error(`未知参数 ${key}`);
+    }
+  }
+  if (options.pluginId != null && !Number.isFinite(options.pluginId)) {
+    throw new Error("--plugin-id 必须是数字");
+  }
+  if (options.groupId != null && !Number.isFinite(options.groupId)) {
+    throw new Error("--group-id 必须是数字");
+  }
+  // 未指定项目时用当前目录，这样在任意插件目录里都能执行。
+  options.project = path.resolve(options.project || process.cwd());
+  options.file = options.file
+    ? path.resolve(options.project, options.file)
+    : path.join(options.project, "build/publish.mpkg");
+  if (!options.model) options.model = readProjectModel(options.project);
+  return options;
+}
+
+/**
+ * 项目 model 写在该项目 README 的 `model:` 行，例如 carrie.airc.xiaoz1。
+ * @param {string} projectRoot
+ */
+function readProjectModel(projectRoot) {
+  const readmePath = path.join(projectRoot, "README.md");
+  if (!fs.existsSync(readmePath)) {
+    throw new Error(`找不到 ${readmePath}，请在插件项目目录执行，或用 --project 指定`);
+  }
+  const readme = fs.readFileSync(readmePath, "utf8");
+  const matched = readme.match(/^model:\s*(\S+)\s*$/m);
+  if (!matched) {
+    throw new Error(`${readmePath} 中没有 model 字段，请用 --model 传入`);
+  }
+  return matched[1];
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const auth = loadAuth();
+  console.log(`项目目录 ${options.project}`);
+  console.log(`项目型号 ${options.model}`);
+
+  const group = await switchGroup(options, auth);
+  console.log(`已切换企业组 ${group.compName}（groupId=${group.groupId}，shortName=${group.shortName}）`);
+
+  const product = await findProduct(options, auth);
+  options.productId = String(product.pdId);
+  console.log(`产品 ${product.name || options.model}（productId=${options.productId}）`);
+
+  const plugin = await findPlugin(options, auth, options.productId);
+  options.pluginId = plugin.pluginId;
+  console.log(`扩展程序 ${plugin.name || options.pluginId}（pluginId=${options.pluginId}）`);
+
+  if (options.prepareOnly) return;
+  if (!fs.existsSync(options.file)) {
+    throw new Error(`找不到安装包：${options.file}`);
+  }
+  const sizeMb = (fs.statSync(options.file).size / 1024 / 1024).toFixed(1);
+  console.log(`安装包 ${options.file}（${sizeMb} MB），更新说明：${options.changeLog}`);
+  console.log("开始上传安装包…");
+
+  const uploaded = await uploadPackage(options, auth);
+  const sources = pickSources(uploaded);
+  if (!sources) {
+    throw new Error(`上传成功但没有解析到 sources 路径：${JSON.stringify(uploaded)}`);
+  }
+  console.log(`上传完成，sources=${sources}`);
+  console.log("开始提交插件版本…");
+
+  const created = await createVersion(options, auth, sources);
+  console.log("提交完成：");
+  console.log(JSON.stringify(created, null, 2));
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
