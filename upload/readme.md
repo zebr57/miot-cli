@@ -29,10 +29,10 @@ JSON 写法：
 
 Cookie 里必须能看到这三项：
 
-| 字段 | 作用 |
-|---|---|
-| `serviceToken` | 登录凭证。没有它，接口会直接失败 |
-| `userId` | 当前小米账号，脚本会放到接口 URL 上 |
+| 字段           | 作用                                        |
+| -------------- | ------------------------------------------- |
+| `serviceToken` | 登录凭证。没有它，接口会直接失败            |
+| `userId`       | 当前小米账号，脚本会放到接口 URL 上         |
 | `xiaomiiot_ph` | 和登录态配套的校验值，脚本会放到接口 URL 上 |
 
 `serviceToken` 是 HttpOnly，控制台执行 `document.cookie` 看不到。复制方式：
@@ -52,6 +52,7 @@ Cookie 里必须能看到这三项：
 3. 在扩展程序关联关系里只按 `model` 匹配。当前扩展程序 `pluginId=1046933`。
 4. 上传 `build/publish.mpkg`。
 5. 用上传返回的 `sources` 提交自定义插件版本。更新说明默认是脚本里的 `changeLog`。
+6. 默认再等 10 分钟。版本状态变成「开发中」后，调用开启测试，测试范围为全部成员。
 
 企业组、产品、扩展程序都能自动解析。同一厂商前缀匹配到多家企业，或同一型号匹配到多个扩展程序时，脚本会停下来，再用下面的参数指定。
 
@@ -77,16 +78,18 @@ node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案" 
 
 可选参数：
 
-| 参数 | 作用 |
-|---|---|
-| `--changelog` | 本次版本更新说明 |
-| `--file` | 安装包路径，相对项目根目录 |
-| `--model` | 覆盖 `README.md` 中的型号 |
-| `--group-id` | 指定企业组 |
-| `--product-id` | 指定产品 ID |
-| `--plugin-id` | 指定扩展程序 ID |
-| `--prepare-only` | 只查询，不上传、不提交 |
-| `--project` | 插件项目目录。不传则使用当前目录 |
+| 参数             | 作用                                  |
+| ---------------- | ------------------------------------- |
+| `--changelog`    | 本次版本更新说明                      |
+| `--file`         | 安装包路径，相对项目根目录            |
+| `--model`        | 覆盖 `README.md` 中的型号             |
+| `--group-id`     | 指定企业组                            |
+| `--product-id`   | 指定产品 ID                           |
+| `--plugin-id`    | 指定扩展程序 ID                       |
+| `--prepare-only` | 只查询，不上传、不提交                |
+| `--project`      | 插件项目目录。不传则使用当前目录      |
+| `--skip-test`    | 提交版本后不开启测试                  |
+| `--test-delay`   | 提交后等待多少分钟再开启测试，默认 10 |
 
 ## 每条命令的执行流程
 
@@ -105,6 +108,7 @@ node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案" 
 4. 拉取该企业的扩展程序，查关联关系。只保留 `model` 等于 `carrie.airc.xiaoz1` 的一条，当前是 `pluginId=1046933`。
 5. 检查 `build/publish.mpkg` 是否存在，然后上传。接口返回 `sources` 路径。
 6. 用该 `sources`、`pluginId`、型号和默认更新说明提交自定义插件版本。成功时打印 `status: 200`。
+7. 等待 10 分钟，再按 `pluginId` 拉取版本列表。用本次更新说明和提交时间找到新版本。状态是「开发中」时调用 `/plugin/package/status/update` 开启测试，`type=2` 表示全部成员。若仍在打包，每 30 秒再查一次，最多再等 10 分钟。
 
 ### `node /Users/linsen/MIOT/script/upload/index.js --prepare-only`
 
@@ -141,3 +145,40 @@ node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案" 
 ### `node /Users/linsen/MIOT/script/upload/index.js --plugin-id 1046933`
 
 跳过扩展程序列表和关联关系查询，上传、提交都用这个 `pluginId`。企业组和产品查询仍会执行。ID 和当前产品不一致时，失败发生在平台的上传或提交接口，而不是本地匹配。
+
+### 如何执行
+
+```
+linsen@LinsenMacBook-Pro bull.bhf_light.yub01 % node /Users/linsen/MIOT/script/upload/index.js --model bull.bhf_light.yub04  --changelog "问题修改"
+项目目录 /Users/linsen/MIOT/miot-plugin-sdk/projects/bull.bhf_light.yub01
+项目型号 bull.bhf_light.yub04
+已切换企业组 公牛集团股份有限公司（groupId=3758，shortName=bull）
+产品 公牛浴霸Y36A（productId=41263）
+扩展程序 公牛浴霸Y36A_bull.bhf_light.yub04_l4WoYzIa7（pluginId=1046911）
+安装包 /Users/linsen/MIOT/miot-plugin-sdk/projects/bull.bhf_light.yub01/build/publish.mpkg（11.0 MB），更新说明：问题修改
+开始上传安装包…
+上传完成，sources=2026-11-25/1046911-48347f5dc771447ec38596a38e9a87c3-publish.mpkg
+开始提交插件版本…
+提交完成：
+{
+  "status": 200,
+  "message": "成功",
+  "result": null,
+  "timestamp": "2026-11-25 16:50:31.386",
+  "requestId": "34d3a926974edefa4ea077e95f347385"
+}
+版本已提交，10 分钟后开启测试
+距离开启测试还有 10 分钟
+距离开启测试还有 9 分钟
+距离开启测试还有 8 分钟
+距离开启测试还有 7 分钟
+距离开启测试还有 6 分钟
+距离开启测试还有 5 分钟
+距离开启测试还有 4 分钟
+距离开启测试还有 3 分钟
+距离开启测试还有 2 分钟
+距离开启测试还有 1 分钟
+版本 9 当前是开发中
+已开启测试，版本 9，测试范围为全部成员
+linsen@LinsenMacBook-Pro bull.bhf_light.yub01 %
+```

@@ -15,6 +15,7 @@
  * - utils/client.js    平台请求
  * - utils/resolve.js   切换企业组，并按型号查找产品和扩展程序
  * - utils/publish.js   上传安装包并提交版本
+ * - utils/test.js      等待打包完成后开启测试
  *
  * 用法：
  *   node /Users/linsen/MIOT/script/upload/index.js
@@ -28,6 +29,7 @@ const path = require("path");
 const { loadAuth } = require("./utils/auth");
 const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
 const { pickSources, uploadPackage, createVersion } = require("./utils/publish");
+const { startTestAfterUpload } = require("./utils/test");
 
 /** 业务参数。产品 ID、插件 ID、企业组默认按项目 model 查询，命令行可覆盖。 */
 const DEFAULTS = {
@@ -40,7 +42,9 @@ const DEFAULTS = {
   changeLog: "问题修改222",
   file: "",
   project: "",
-  prepareOnly: false
+  prepareOnly: false,
+  skipTest: false,
+  testDelayMinutes: 10
 };
 
 /**
@@ -54,6 +58,10 @@ function parseArgs(argv) {
     if (!key.startsWith("--")) continue;
     if (key === "--prepare-only") {
       options.prepareOnly = true;
+      continue;
+    }
+    if (key === "--skip-test") {
+      options.skipTest = true;
       continue;
     }
     const value = argv[i + 1];
@@ -83,6 +91,9 @@ function parseArgs(argv) {
       case "--project":
         options.project = value;
         break;
+      case "--test-delay":
+        options.testDelayMinutes = Number(value);
+        break;
       default:
         throw new Error(`未知参数 ${key}`);
     }
@@ -92,6 +103,9 @@ function parseArgs(argv) {
   }
   if (options.groupId != null && !Number.isFinite(options.groupId)) {
     throw new Error("--group-id 必须是数字");
+  }
+  if (!Number.isFinite(options.testDelayMinutes) || options.testDelayMinutes < 0) {
+    throw new Error("--test-delay 必须是大于等于 0 的分钟数");
   }
   // 未指定项目时用当前目录，这样在任意插件目录里都能执行。
   options.project = path.resolve(options.project || process.cwd());
@@ -152,9 +166,13 @@ async function main() {
   console.log(`上传完成，sources=${sources}`);
   console.log("开始提交插件版本…");
 
+  const submittedAt = Date.now();
   const created = await createVersion(options, auth, sources);
   console.log("提交完成：");
   console.log(JSON.stringify(created, null, 2));
+
+  if (options.skipTest) return;
+  await startTestAfterUpload(options, auth, submittedAt);
 }
 
 main().catch((error) => {
