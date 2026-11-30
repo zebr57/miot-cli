@@ -7,7 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
-const { SDK_ROOT, PROJECTS_ROOT } = require("../const");
+const { findSdkRoot } = require("../const");
 
 /**
  * 当前目录必须是 projects 下的某个插件项目。
@@ -15,8 +15,10 @@ const { SDK_ROOT, PROJECTS_ROOT } = require("../const");
  * @returns {{ packageName: string, mpkgPath: string }}
  */
 function resolvePackage(projectDir) {
+  const sdkRoot = findSdkRoot(projectDir);
+  const projectsRoot = path.join(sdkRoot, "projects");
   const packageName = path.basename(projectDir);
-  const expectedDir = path.join(PROJECTS_ROOT, packageName);
+  const expectedDir = path.join(projectsRoot, packageName);
   if (path.resolve(projectDir) !== path.resolve(expectedDir)) {
     throw new Error(`请在插件项目目录执行。当前目录是 ${projectDir}，需要是 ${expectedDir}`);
   }
@@ -24,6 +26,7 @@ function resolvePackage(projectDir) {
     throw new Error(`找不到项目 ${expectedDir}，无法执行 npm run publish ${packageName}`);
   }
   return {
+    sdkRoot,
     packageName,
     mpkgPath: path.join(expectedDir, "build", "publish.mpkg")
   };
@@ -40,12 +43,13 @@ function formatTime(date) {
 /**
  * 在 SDK 根目录执行打包，并把 npm 的输出原样打出来。
  * @param {string} packageName
+ * @param {string} sdkRoot
  * @returns {Promise<void>}
  */
-function runPublish(packageName) {
+function runPublish(packageName, sdkRoot) {
   return new Promise((resolve, reject) => {
     const child = spawn("npm", ["run", "publish", "--", packageName], {
-      cwd: SDK_ROOT,
+      cwd: sdkRoot,
       stdio: "inherit",
       env: process.env
     });
@@ -67,14 +71,14 @@ function runPublish(packageName) {
  * @param {{ project: string, model: string, file: string }} options
  */
 async function packProject(options) {
-  const { packageName, mpkgPath } = resolvePackage(options.project);
+  const { sdkRoot, packageName, mpkgPath } = resolvePackage(options.project);
   // 只决定打哪个包，不改上传用的 --model。
 
   const startedAt = Date.now();
   console.log(`当前目录 ${options.project}`);
-  console.log(`切换到 ${SDK_ROOT}`);
+  console.log(`SDK 根目录 ${sdkRoot}`);
   console.log(`执行 npm run publish ${packageName}`);
-  await runPublish(packageName);
+  await runPublish(packageName, sdkRoot);
 
   if (!fs.existsSync(mpkgPath)) {
     throw new Error(`打包命令已结束，但没有生成 ${mpkgPath}`);

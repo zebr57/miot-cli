@@ -1,0 +1,2 @@
+# 登录态默认是空 cookie。填入真实 Cookie 后不要提交。
+.iot-auth.local.json

@@ -4,7 +4,7 @@
  *
  * 登录由人工在浏览器完成。脚本不打开登录页。
  * 凭证文件只需整段 Cookie，userId 和 xiaomiiot_ph 从 Cookie 里取。
- * 放在 MIOT/script/.iot-auth.local.json，所有项目共用。
+ * 登录态放在仓库根目录 .iot-auth.local.json。默认 cookie 为空，填写后不要提交。
  *
  * 打包用当前目录名。上传用 --model，不传则读该目录 README.md 的 model。
  * 安装包默认是 build/publish.mpkg。不在项目目录时，用 --project 指定项目路径。
@@ -19,16 +19,15 @@
  * - utils/test.js      等待打包完成后开启测试
  *
  * 用法：
- *   node /Users/linsen/MIOT/script/upload/index.js
- *   node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案"
- *   node /Users/linsen/MIOT/script/upload/index.js --prepare-only
- *   node /Users/linsen/MIOT/script/upload/index.js --project /path/to/project
- *   node /Users/linsen/MIOT/script/upload/index.js --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
+ *   miot
+ *   miot --changelog "修复首页文案"
+ *   miot --prepare-only
+ *   miot --project /path/to/project
+ *   miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
  */
 
 const fs = require("fs");
 const path = require("path");
-const { AUTH_FILE } = require("./const");
 const { loadAuth, saveAuthCookie } = require("./utils/auth");
 const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
 const { packProject } = require("./utils/pack");
@@ -153,7 +152,7 @@ async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.setCookie) {
     const saved = saveAuthCookie(options.setCookie);
-    console.log(`已更新 Cookie：${AUTH_FILE}`);
+    console.log(`已更新 Cookie：${saved.file}`);
     console.log(`userId=${saved.userId}`);
     return;
   }

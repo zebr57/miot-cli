@@ -30,9 +30,6 @@ function readCookieValue(cookie, name) {
  * @returns {{ cookie: string, userId: string, xiaomiiotPh: string }}
  */
 function loadAuth() {
-  if (!fs.existsSync(AUTH_FILE)) {
-    throw new Error(`缺少登录态文件 ${AUTH_FILE}。请先在浏览器登录 iot.mi.com，再写入整段 Cookie`);
-  }
   const text = fs.readFileSync(AUTH_FILE, "utf8").trim();
   let cookie = text;
   if (text.startsWith("{")) {
@@ -40,7 +37,7 @@ function loadAuth() {
     cookie = String(saved.cookie || "").trim();
   }
   if (!cookie.includes("serviceToken=")) {
-    throw new Error("cookie 里没有 serviceToken。请从浏览器已登录请求的 Cookie 请求头整段复制");
+    throw new Error('cookie 里没有 serviceToken。请从浏览器已登录请求的 Cookie 请求头整段复制，再执行 miot --set-cookie "整段 Cookie"');
   }
   const userId = readCookieValue(cookie, "userId");
   const xiaomiiotPh = readCookieValue(cookie, "xiaomiiot_ph");
@@ -69,7 +66,7 @@ function saveAuthCookie(cookie) {
     throw new Error(`cookie 里缺少 ${missing.join("、")}`);
   }
   fs.writeFileSync(AUTH_FILE, `${JSON.stringify({ cookie: normalized }, null, 2)}\n`, "utf8");
-  return { cookie: normalized, userId, xiaomiiotPh };
+  return { cookie: normalized, userId, xiaomiiotPh, file: AUTH_FILE };
 }
 
 /**
