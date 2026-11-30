@@ -87,6 +87,15 @@ node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案" 
 | `--project`      | 插件项目目录。不传则使用当前目录      |
 | `--skip-test`    | 提交版本后不开启测试                  |
 | `--test-delay`   | 提交后等待多少分钟再开启测试，默认 10 |
+| `--set-cookie`   | 把整段 Cookie 写入登录态文件后退出。不打包、不上传 |
+
+更新登录态，不上传：
+
+```bash
+node /Users/linsen/MIOT/script/upload/index.js --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
+```
+
+整段 Cookie 需要放在一对引号里。脚本检查 `serviceToken`、`userId`、`xiaomiiot_ph` 都在之后，覆盖 `/Users/linsen/MIOT/script/.iot-auth.local.json` 的 `cookie` 字段，然后结束。
 
 ## 每条命令的执行流程
 

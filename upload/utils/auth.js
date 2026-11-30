@@ -52,6 +52,27 @@ function loadAuth() {
 }
 
 /**
+ * 把整段 Cookie 写入本地登录态。只保存 cookie 字段，账号信息仍从这段里解析。
+ * 写入前先检查上传接口必需的三项，避免把空登录态存下来。
+ * @param {string} cookie
+ * @returns {{ cookie: string, userId: string, xiaomiiotPh: string }}
+ */
+function saveAuthCookie(cookie) {
+  const normalized = String(cookie || "").trim();
+  if (!normalized.includes("serviceToken=")) {
+    throw new Error("cookie 里没有 serviceToken。请从浏览器已登录请求的 Cookie 请求头整段复制");
+  }
+  const userId = readCookieValue(normalized, "userId");
+  const xiaomiiotPh = readCookieValue(normalized, "xiaomiiot_ph");
+  const missing = [!userId ? "userId" : "", !xiaomiiotPh ? "xiaomiiot_ph" : ""].filter(Boolean);
+  if (missing.length > 0) {
+    throw new Error(`cookie 里缺少 ${missing.join("、")}`);
+  }
+  fs.writeFileSync(AUTH_FILE, `${JSON.stringify({ cookie: normalized }, null, 2)}\n`, "utf8");
+  return { cookie: normalized, userId, xiaomiiotPh };
+}
+
+/**
  * 替换或追加一个 Cookie。切换企业后把 Key_Org_Id 写成目标企业组。
  * @param {string} cookie
  * @param {string} name
@@ -70,5 +91,6 @@ function upsertCookie(cookie, name, value) {
 module.exports = {
   readCookieValue,
   loadAuth,
+  saveAuthCookie,
   upsertCookie
 };

@@ -11,7 +11,7 @@
  *
  * 目录：
  * - const.js           路径和接口前缀
- * - utils/auth.js      读取 Cookie
+ * - utils/auth.js      读取和更新 Cookie
  * - utils/client.js    平台请求
  * - utils/resolve.js   切换企业组，并按型号查找产品和扩展程序
  * - utils/pack.js       按当前项目目录名执行 npm run publish
@@ -23,11 +23,13 @@
  *   node /Users/linsen/MIOT/script/upload/index.js --changelog "修复首页文案"
  *   node /Users/linsen/MIOT/script/upload/index.js --prepare-only
  *   node /Users/linsen/MIOT/script/upload/index.js --project /path/to/project
+ *   node /Users/linsen/MIOT/script/upload/index.js --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
  */
 
 const fs = require("fs");
 const path = require("path");
-const { loadAuth } = require("./utils/auth");
+const { AUTH_FILE } = require("./const");
+const { loadAuth, saveAuthCookie } = require("./utils/auth");
 const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
 const { packProject } = require("./utils/pack");
 const { pickSources, uploadPackage, createVersion } = require("./utils/publish");
@@ -46,7 +48,8 @@ const DEFAULTS = {
   project: "",
   prepareOnly: false,
   skipTest: false,
-  testDelayMinutes: 10
+  testDelayMinutes: 10,
+  setCookie: ""
 };
 
 /**
@@ -64,6 +67,15 @@ function parseArgs(argv) {
     }
     if (key === "--skip-test") {
       options.skipTest = true;
+      continue;
+    }
+    if (key === "--set-cookie") {
+      const value = argv[i + 1];
+      if (value == null || value.startsWith("--")) {
+        throw new Error("参数 --set-cookie 缺少整段 Cookie");
+      }
+      options.setCookie = value;
+      i += 1;
       continue;
     }
     const value = argv[i + 1];
@@ -109,6 +121,8 @@ function parseArgs(argv) {
   if (!Number.isFinite(options.testDelayMinutes) || options.testDelayMinutes < 0) {
     throw new Error("--test-delay 必须是大于等于 0 的分钟数");
   }
+  // 只更新登录态时不必在插件目录里，也不读取 README。
+  if (options.setCookie) return options;
   // 当前目录决定打哪个包。上传型号单独用 --model，不传才读 README。
   options.project = path.resolve(options.project || process.cwd());
   options.file = options.file
@@ -137,6 +151,12 @@ function readProjectModel(projectRoot) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (options.setCookie) {
+    const saved = saveAuthCookie(options.setCookie);
+    console.log(`已更新 Cookie：${AUTH_FILE}`);
+    console.log(`userId=${saved.userId}`);
+    return;
+  }
   console.log(`项目目录 ${options.project}`);
   console.log(`打包项目 ${path.basename(options.project)}`);
   console.log(`上传型号 ${options.model}`);
