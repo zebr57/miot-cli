@@ -6,14 +6,15 @@
  * 凭证文件只需整段 Cookie，userId 和 xiaomiiot_ph 从 Cookie 里取。
  * 放在 MIOT/script/.iot-auth.local.json，所有项目共用。
  *
- * 在插件项目目录执行时，型号读该目录 README.md，安装包默认是 build/publish.mpkg。
- * 不在项目目录时，用 --project 指定项目路径。
+ * 打包用当前目录名。上传用 --model，不传则读该目录 README.md 的 model。
+ * 安装包默认是 build/publish.mpkg。不在项目目录时，用 --project 指定项目路径。
  *
  * 目录：
  * - const.js           路径和接口前缀
  * - utils/auth.js      读取 Cookie
  * - utils/client.js    平台请求
  * - utils/resolve.js   切换企业组，并按型号查找产品和扩展程序
+ * - utils/pack.js       按当前项目目录名执行 npm run publish
  * - utils/publish.js   上传安装包并提交版本
  * - utils/test.js      等待打包完成后开启测试
  *
@@ -28,6 +29,7 @@ const fs = require("fs");
 const path = require("path");
 const { loadAuth } = require("./utils/auth");
 const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
+const { packProject } = require("./utils/pack");
 const { pickSources, uploadPackage, createVersion } = require("./utils/publish");
 const { startTestAfterUpload } = require("./utils/test");
 
@@ -107,7 +109,7 @@ function parseArgs(argv) {
   if (!Number.isFinite(options.testDelayMinutes) || options.testDelayMinutes < 0) {
     throw new Error("--test-delay 必须是大于等于 0 的分钟数");
   }
-  // 未指定项目时用当前目录，这样在任意插件目录里都能执行。
+  // 当前目录决定打哪个包。上传型号单独用 --model，不传才读 README。
   options.project = path.resolve(options.project || process.cwd());
   options.file = options.file
     ? path.resolve(options.project, options.file)
@@ -135,10 +137,16 @@ function readProjectModel(projectRoot) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-  const auth = loadAuth();
   console.log(`项目目录 ${options.project}`);
-  console.log(`项目型号 ${options.model}`);
+  console.log(`打包项目 ${path.basename(options.project)}`);
+  console.log(`上传型号 ${options.model}`);
 
+  // 只查询时不打包。真正上传前，先按当前目录名打出最新的 publish.mpkg。
+  if (!options.prepareOnly) {
+    await packProject(options);
+  }
+
+  const auth = loadAuth();
   const group = await switchGroup(options, auth);
   console.log(`已切换企业组 ${group.compName}（groupId=${group.groupId}，shortName=${group.shortName}）`);
 
