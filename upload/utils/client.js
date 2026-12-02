@@ -81,6 +81,12 @@ async function readBody(response, action) {
     payload = text ? JSON.parse(text) : null;
   } catch (error) {
     const preview = text.slice(0, 300).replace(/\s+/g, " ");
+    // HTML 登录页或网关错误页都不是业务 JSON，提示重新写入 Cookie。
+    const expired = /<!doctype html|<html|login/i.test(text);
+    const hint = expired
+      ? "Cookie 可能已失效。请从浏览器已登录请求重新复制整段 Cookie，再执行 miot --set-cookie \"整段 Cookie\""
+      : "请确认登录态仍有效。需要更新时执行 miot --set-cookie \"整段 Cookie\"";
+    console.error(hint);
     throw new Error(`${action} 返回的不是 JSON（HTTP ${response.status}）：${preview}`);
   }
   if (!response.ok) {
