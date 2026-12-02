@@ -1,12 +1,20 @@
 {
   "name": "miot-cli",
   "version": "1.0.0",
-  "private": true,
   "description": "把插件安装包打包并上传到小米 IoT 开发者平台。",
   "bin": {
     "miot": "upload/index.js"
   },
+  "files": [
+    "upload",
+    "!upload/readme.md",
+    "!.iot-auth.local.json"
+  ],
   "engines": {
     "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepublishOnly": "node --check upload/index.js"
   }
 }
