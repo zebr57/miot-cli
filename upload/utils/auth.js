@@ -3,6 +3,7 @@
  * 文件里只需要整段 Cookie，userId 和 xiaomiiot_ph 不单独保存。
  */
 const fs = require("fs");
+const path = require("path");
 const { AUTH_FILE } = require("../const");
 
 /**
@@ -30,7 +31,16 @@ function readCookieValue(cookie, name) {
  * @returns {{ cookie: string, userId: string, xiaomiiotPh: string }}
  */
 function loadAuth() {
-  const text = fs.readFileSync(AUTH_FILE, "utf8").trim();
+  let text = "";
+  try {
+    text = fs.readFileSync(AUTH_FILE, "utf8").trim();
+  } catch (error) {
+    // 全局安装后文件不会随包带上，缺文件时给出设置命令，而不是系统的 ENOENT。
+    if (error && error.code === "ENOENT") {
+      throw new Error(`还没有登录态：${AUTH_FILE}。请先执行 miot --set-cookie "整段 Cookie"`);
+    }
+    throw error;
+  }
   let cookie = text;
   if (text.startsWith("{")) {
     const saved = JSON.parse(text);
@@ -65,6 +75,7 @@ function saveAuthCookie(cookie) {
   if (missing.length > 0) {
     throw new Error(`cookie 里缺少 ${missing.join("、")}`);
   }
+  fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
   fs.writeFileSync(AUTH_FILE, `${JSON.stringify({ cookie: normalized }, null, 2)}\n`, "utf8");
   return { cookie: normalized, userId, xiaomiiotPh, file: AUTH_FILE };
 }
