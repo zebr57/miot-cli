@@ -96,6 +96,15 @@ miot --changelog "修复首页文案" --file build/publish.mpkg
 | `--skip-test`    | 提交版本后不开启测试                  |
 | `--test-delay`   | 提交后等待多少分钟再开启测试，默认 10 |
 | `--set-cookie`   | 把整段 Cookie 写入登录态文件后退出。不打包、不上传 |
+| `--start-test`   | 按 `--model` 为最新版本开启测试。不打包、不上传 |
+
+只为指定型号开启测试，不打包、不上传：
+
+```bash
+miot --start-test --model bull.bhf_light.yub04
+```
+
+会按这个型号切换企业组、查找产品和扩展程序，再为最新版本开启测试。状态已是「开发中」就立刻开启。还在打包时每 30 秒查一次，最多再等 10 分钟。必须带 `--model`。
 
 更新登录态，不上传：
 

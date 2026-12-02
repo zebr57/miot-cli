@@ -24,6 +24,7 @@
  *   miot --prepare-only
  *   miot --project /path/to/project
  *   miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
+ *   miot --start-test --model bull.bhf_light.yub04
  */
 
 const fs = require("fs");
@@ -32,7 +33,7 @@ const { loadAuth, saveAuthCookie } = require("./utils/auth");
 const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
 const { packProject } = require("./utils/pack");
 const { pickSources, uploadPackage, createVersion } = require("./utils/publish");
-const { startTestAfterUpload } = require("./utils/test");
+const { startTestAfterUpload, startTestForModel } = require("./utils/test");
 
 /** 业务参数。产品 ID、插件 ID、企业组默认按项目 model 查询，命令行可覆盖。 */
 const DEFAULTS = {
@@ -48,7 +49,8 @@ const DEFAULTS = {
   prepareOnly: false,
   skipTest: false,
   testDelayMinutes: 10,
-  setCookie: ""
+  setCookie: "",
+  startTest: false
 };
 
 /**
@@ -66,6 +68,10 @@ function parseArgs(argv) {
     }
     if (key === "--skip-test") {
       options.skipTest = true;
+      continue;
+    }
+    if (key === "--start-test") {
+      options.startTest = true;
       continue;
     }
     if (key === "--set-cookie") {
@@ -120,8 +126,12 @@ function parseArgs(argv) {
   if (!Number.isFinite(options.testDelayMinutes) || options.testDelayMinutes < 0) {
     throw new Error("--test-delay 必须是大于等于 0 的分钟数");
   }
-  // 只更新登录态时不必在插件目录里，也不读取 README。
+  // 只更新登录态或只开启测试时，不必在插件目录里打包。
   if (options.setCookie) return options;
+  if (options.startTest) {
+    if (!options.model) throw new Error("请用 --model 指定要开启测试的型号");
+    return options;
+  }
   // 当前目录决定打哪个包。上传型号单独用 --model，不传才读 README。
   options.project = path.resolve(options.project || process.cwd());
   options.file = options.file
@@ -154,6 +164,20 @@ async function main() {
     const saved = saveAuthCookie(options.setCookie);
     console.log(`已更新 Cookie：${saved.file}`);
     console.log(`userId=${saved.userId}`);
+    return;
+  }
+  if (options.startTest) {
+    console.log(`开启测试型号 ${options.model}`);
+    const auth = loadAuth();
+    const group = await switchGroup(options, auth);
+    console.log(`已切换企业组 ${group.compName}（groupId=${group.groupId}，shortName=${group.shortName}）`);
+    const product = await findProduct(options, auth);
+    options.productId = String(product.pdId);
+    console.log(`产品 ${product.name || options.model}（productId=${options.productId}）`);
+    const plugin = await findPlugin(options, auth, options.productId);
+    options.pluginId = plugin.pluginId;
+    console.log(`扩展程序 ${plugin.name || options.pluginId}（pluginId=${options.pluginId}）`);
+    await startTestForModel(options, auth);
     return;
   }
   console.log(`项目目录 ${options.project}`);

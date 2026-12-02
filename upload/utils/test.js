@@ -104,6 +104,68 @@ async function startPackageTest(auth, pkg, options) {
 }
 
 /**
+ * 按版本号取最新一条。版本号相同再用创建时间。
+ * @param {Array<Record<string, unknown>>} packages
+ */
+function pickLatestPackage(packages) {
+  return [...packages].sort((a, b) => {
+    const versionDiff = Number(b.version) - Number(a.version);
+    if (versionDiff !== 0) return versionDiff;
+    return Number(b.createTime) - Number(a.createTime);
+  })[0];
+}
+
+/**
+ * 开发中就开启测试。已经在测试流程里则直接返回。打包中交给调用方继续等。
+ * @param {{ userId: string, xiaomiiotPh: string, cookie: string }} auth
+ * @param {Record<string, unknown>} pkg
+ * @param {{ model: string, productId: string }} options
+ * @returns {Promise<{ done: boolean, result?: unknown }>}
+ */
+async function actOnPackage(auth, pkg, options) {
+  const status = Number(pkg.status);
+  console.log(`版本 ${pkg.version} 当前是${statusText(status)}`);
+  if (status === PACKAGE_STATUS.DEVELOPING) {
+    const started = await startPackageTest(auth, pkg, options);
+    console.log(`已开启测试，版本 ${pkg.version}，测试范围为全部成员`);
+    return { done: true, result: started };
+  }
+  if (status === PACKAGE_STATUS.TESTING || status === PACKAGE_STATUS.STARTING_TEST) {
+    console.log(`版本 ${pkg.version} 已在测试流程中`);
+    return { done: true, result: pkg };
+  }
+  if (status === PACKAGE_STATUS.FAILED || status === PACKAGE_STATUS.SECURE_SCAN_FAILED) {
+    throw new Error(`版本 ${pkg.version}${statusText(status)}，不能开启测试`);
+  }
+  return { done: false };
+}
+
+/**
+ * 不上传，直接为指定型号的最新版本开启测试。
+ * 最新版本还在打包时，每 30 秒查一次，最多再等 10 分钟。
+ * @param {{ pluginId: number, model: string, productId: string }} options
+ * @param {{ userId: string, xiaomiiotPh: string, cookie: string }} auth
+ */
+async function startTestForModel(options, auth) {
+  const deadline = Date.now() + EXTRA_WAIT_MS;
+  console.log(`按型号 ${options.model} 查找最新版本并开启测试`);
+  while (true) {
+    const packages = await listPackages(auth, options.pluginId, options.productId);
+    const pkg = pickLatestPackage(packages);
+    if (!pkg) {
+      throw new Error(`型号 ${options.model} 没有可开启测试的版本`);
+    }
+    const acted = await actOnPackage(auth, pkg, options);
+    if (acted.done) return acted.result;
+    if (Date.now() >= deadline) {
+      throw new Error(`版本 ${pkg.version} 等待后仍是${statusText(Number(pkg.status))}，未开启测试`);
+    }
+    console.log("打包尚未完成，30 秒后再次查询");
+    await sleep(POLL_MS);
+  }
+}
+
+/**
  * 先等待指定分钟，再查询版本列表并开启测试。
  * @param {{ pluginId: number, model: string, productId: string, changeLog: string, testDelayMinutes: number }} options
  * @param {{ userId: string, xiaomiiotPh: string, cookie: string }} auth
@@ -121,22 +183,10 @@ async function startTestAfterUpload(options, auth, submittedAt) {
     if (!pkg) {
       throw new Error(`没有找到更新说明为「${options.changeLog}」的新版本，无法开启测试`);
     }
-    const status = Number(pkg.status);
-    console.log(`版本 ${pkg.version} 当前是${statusText(status)}`);
-    if (status === PACKAGE_STATUS.DEVELOPING) {
-      const started = await startPackageTest(auth, pkg, options);
-      console.log(`已开启测试，版本 ${pkg.version}，测试范围为全部成员`);
-      return started;
-    }
-    if (status === PACKAGE_STATUS.TESTING || status === PACKAGE_STATUS.STARTING_TEST) {
-      console.log(`版本 ${pkg.version} 已在测试流程中`);
-      return pkg;
-    }
-    if (status === PACKAGE_STATUS.FAILED || status === PACKAGE_STATUS.SECURE_SCAN_FAILED) {
-      throw new Error(`版本 ${pkg.version}${statusText(status)}，不能开启测试`);
-    }
+    const acted = await actOnPackage(auth, pkg, options);
+    if (acted.done) return acted.result;
     if (Date.now() >= deadline) {
-      throw new Error(`版本 ${pkg.version} 等待后仍是${statusText(status)}，未开启测试`);
+      throw new Error(`版本 ${pkg.version} 等待后仍是${statusText(Number(pkg.status))}，未开启测试`);
     }
     console.log("打包尚未完成，30 秒后再次查询");
     await sleep(POLL_MS);
@@ -144,5 +194,6 @@ async function startTestAfterUpload(options, auth, submittedAt) {
 }
 
 module.exports = {
-  startTestAfterUpload
+  startTestAfterUpload,
+  startTestForModel
 };
