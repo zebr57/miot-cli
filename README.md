@@ -2,13 +2,52 @@
 
 把插件安装包打包并上传到小米 IoT 开发者平台。安装后的命令是 `miot`。
 
-## 安装
+## 使用步骤
+
+### 1. 安装
+
+需要 Node.js 16 或更高版本。
 
 ```bash
 npm install -g @zebr/miot-cli
 ```
 
-需要 Node.js 16 或更高版本。
+### 2. 检查安装是否成功
+
+```bash
+miot -v
+```
+
+能打出 `@zebr/miot-cli` 和版本号，说明命令已安装成功。
+
+### 3. 到网页复制 Cookie
+
+用浏览器登录 [小米 IoT 开发者平台](https://iot.mi.com)。在已登录的后台页面按 F12 打开开发者工具，切到 Network。点开任意一条发往 `iot.mi.com` 的请求，在 Request Headers 里找到 `Cookie`，右键选择 Copy value，复制整段内容。
+
+![在 Network 里复制请求的 Cookie](upload/imgs/image.png)
+
+整段里需要能看到 `serviceToken`、`userId` 和 `xiaomiiot_ph`。
+
+### 4. 执行设置 Cookie
+
+把上一步复制的整段 Cookie 放进一对引号里。这条命令只写入登录态，不打包、不上传。
+
+```bash
+miot --set-cookie "这里粘贴整段 Cookie"
+```
+
+成功后会打印 `已更新 Cookie` 和 `userId`。登录态写在 `~/.miot-cli/.iot-auth.local.json`。升级命令不会清掉这份文件。
+
+### 5. 完整上传
+
+进入插件项目目录再执行。打包用当前目录名，上传用 `--model`。不传 `--model` 时，读取该项目 `README.md` 里的 `model:`。
+
+```bash
+miot
+miot --model xxx.xxx.xxx --changelog "问题修改"
+```
+
+命令会先打包，再上传并提交版本，然后默认等待 10 分钟再开启测试。
 
 ## 常用命令
 
