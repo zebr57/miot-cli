@@ -26,7 +26,7 @@
  *   miot --project /path/to/project
  *   miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
  *   miot --start-test --model xxx.xxx.xxx
- *   miot --start-test --model bull.bhf_light.yub04
+ *   miot --start-test --model xxx.xxx.xxx
  *   miot -h
  *   miot -v
  */
