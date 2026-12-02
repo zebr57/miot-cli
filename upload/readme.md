@@ -12,7 +12,7 @@ npm link
 
 ## 上传前准备
 
-1. 在对应的插件项目目录里执行上传脚本。打包用当前目录名，上传用 `--model`。例如当前目录是 `.../projects/bull.bhf_light.yub01`、参数是 `--model bull.bhf_light.yub04` 时，先执行 `npm run publish bull.bhf_light.yub01`，再按 `bull.bhf_light.yub04` 上传，并打印新生成的 `build/publish.mpkg` 的修改时间。
+1. 在对应的插件项目目录里执行上传脚本。打包用当前目录名，上传用 `--model`。例如当前目录是 `.../projects/bull.bhf_light.yub01`、参数是 `--model xxx.xxx.xxx` 时，先执行 `npm run publish bull.bhf_light.yub01`，再按 `xxx.xxx.xxx` 上传，并打印新生成的 `build/publish.mpkg` 的修改时间。
 2. 在浏览器登录 [iot.mi.com](https://iot.mi.com)。
 3. 执行 `miot --set-cookie`，把已登录请求的整段 Cookie 写入仓库根目录的 `.iot-auth.local.json`。文件默认是 `{ "cookie": "" }`，填入后不要提交。
 
@@ -101,7 +101,7 @@ miot --changelog "修复首页文案" --file build/publish.mpkg
 只为指定型号开启测试，不打包、不上传：
 
 ```bash
-miot --start-test --model bull.bhf_light.yub04
+miot --start-test --model xxx.xxx.xxx
 ```
 
 会按这个型号切换企业组、查找产品和扩展程序，再为最新版本开启测试。状态已是「开发中」就立刻开启。还在打包时每 30 秒查一次，最多再等 10 分钟。必须带 `--model`。
@@ -116,7 +116,7 @@ miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
 
 ## 每条命令的执行流程
 
-打包用当前目录名，上传用 `--model`。当前目录是 `/Users/linsen/MIOT/miot-plugin-sdk/projects/bull.bhf_light.yub01` 且传入 `--model bull.bhf_light.yub04` 时，先打包 `bull.bhf_light.yub01`，再按 `bull.bhf_light.yub04` 查产品、扩展程序并提交。
+打包用当前目录名，上传用 `--model`。当前目录是 `/Users/linsen/MIOT/miot-plugin-sdk/projects/bull.bhf_light.yub01` 且传入 `--model xxx.xxx.xxx` 时，先打包 `bull.bhf_light.yub01`，再按 `xxx.xxx.xxx` 查产品、扩展程序并提交。
 
 ### `miot`
 
@@ -154,7 +154,7 @@ miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
 
 ### `miot --model carrie.airc.xiaoz1`
 
-`--model` 只用于上传。在 `bull.bhf_light.yub01` 目录里执行 `--model bull.bhf_light.yub04` 时，打包仍是 `bull.bhf_light.yub01`，企业组、产品和扩展程序按 `bull.bhf_light.yub04` 查找。
+`--model` 只用于上传。在 `bull.bhf_light.yub01` 目录里执行 `--model xxx.xxx.xxx` 时，打包仍是 `bull.bhf_light.yub01`，企业组、产品和扩展程序按 `xxx.xxx.xxx` 查找。
 
 ### `miot --group-id 19832`
 
@@ -171,12 +171,12 @@ miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
 ### 如何执行
 
 ```
-linsen@LinsenMacBook-Pro bull.bhf_light.yub01 % miot --model bull.bhf_light.yub04  --changelog "问题修改"
+linsen@LinsenMacBook-Pro bull.bhf_light.yub01 % miot --model xxx.xxx.xxx  --changelog "问题修改"
 项目目录 /Users/linsen/MIOT/miot-plugin-sdk/projects/bull.bhf_light.yub01
-项目型号 bull.bhf_light.yub04
+项目型号 xxx.xxx.xxx
 已切换企业组 公牛集团股份有限公司（groupId=3758，shortName=bull）
 产品 公牛浴霸Y36A（productId=41263）
-扩展程序 公牛浴霸Y36A_bull.bhf_light.yub04_l4WoYzIa7（pluginId=1046911）
+扩展程序 公牛浴霸Y36A_xxx.xxx.xxx_l4WoYzIa7（pluginId=1046911）
 安装包 /Users/linsen/MIOT/miot-plugin-sdk/projects/bull.bhf_light.yub01/build/publish.mpkg（11.0 MB），更新说明：问题修改
 开始上传安装包…
 上传完成，sources=2026-11-25/1046911-48347f5dc771447ec38596a38e9a87c3-publish.mpkg

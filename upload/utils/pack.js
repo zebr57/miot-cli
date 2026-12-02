@@ -1,8 +1,8 @@
 /**
  * 上传前先在 miot-plugin-sdk 里打开发布包。
  * 项目名取当前窗口目录的最后一段，例如
- * /Users/linsen/MIOT/miot-plugin-sdk/projects/axy666.curtain.axydv1
- * 对应命令：npm run publish axy666.curtain.axydv1
+ * /Users/linsen/MIOT/miot-plugin-sdk/projects/XXX.XXX.XXX
+ * 对应命令：npm run publish XXX.XXX.XXX
  */
 const fs = require("fs");
 const path = require("path");

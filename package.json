@@ -1,12 +1,13 @@
 {
-  "name": "miot-cli",
-  "version": "1.0.0",
+  "name": "@zebr/miot-cli",
+  "version": "1.0.2",
   "description": "把插件安装包打包并上传到小米 IoT 开发者平台。",
   "bin": {
     "miot": "upload/index.js"
   },
   "files": [
     "upload",
+    "README.md",
     "!upload/readme.md",
     "!.iot-auth.local.json"
   ],
@@ -14,7 +15,12 @@
     "node": ">=18"
   },
   "license": "UNLICENSED",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "prepublishOnly": "node --check upload/index.js"
-  }
+  },
+  "main": "index.js",
+  "author": "LinQiang Shen"
 }
