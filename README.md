@@ -40,7 +40,7 @@ miot --set-cookie "这里粘贴整段 Cookie"
 
 ### 5. 完整上传
 
-进入插件项目目录再执行。打包用当前目录名，上传用 `--model`。不传 `--model` 时，读取该项目 `README.md` 里的 `model:`。
+进入插件项目目录再执行 `miot-plugin-sdk/project/xxx.xxx.xxx` 。打包用当前目录名，上传用 `--model`。不传 `--model` 时，读取该项目 `README.md` 里的 `model:`。
 
 ```bash
 miot
