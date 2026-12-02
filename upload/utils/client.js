@@ -2,6 +2,7 @@
  * 开发者平台请求封装。查询和上传都通过这里带上 userId、xiaomiiot_ph 和 Cookie。
  */
 const { USER_AGENT } = require("../const");
+const { request } = require("./http");
 
 /**
  * 拼开发者平台接口地址。xiaomiiot_ph 由 URLSearchParams 编码。
@@ -101,18 +102,18 @@ async function readBody(response, action) {
  * @param {string} action
  * @param {string} url
  * @param {{ userId: string, xiaomiiotPh: string, cookie: string }} auth
- * @param {{ method?: string, productId?: string, params?: Record<string, string | number>, body?: unknown }} [request]
+ * @param {{ method?: string, productId?: string, params?: Record<string, string | number>, body?: unknown }} [requestOptions]
  */
-async function requestJson(action, url, auth, request) {
-  const options = request || {};
+async function requestJson(action, url, auth, requestOptions) {
+  // 参数不能叫 request，否则会挡住上面引入的 request 函数。
+  const options = requestOptions || {};
   const headers = buildHeaders(options.productId || "", auth.cookie);
-  /** @type {RequestInit} */
   const init = { method: options.method || "GET", headers };
   if (options.body != null) {
     headers["content-type"] = "application/json";
     init.body = JSON.stringify(options.body);
   }
-  const response = await fetch(withAuthQuery(url, auth, options.params), init);
+  const response = await request(withAuthQuery(url, auth, options.params), init);
   const payload = await readBody(response, action);
   return { payload, auth };
 }

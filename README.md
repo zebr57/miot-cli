@@ -8,7 +8,7 @@
 npm install -g @zebr/miot-cli
 ```
 
-需要 Node.js 18 或更高版本。
+需要 Node.js 16 或更高版本。
 
 ## 常用命令
 

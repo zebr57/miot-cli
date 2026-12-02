@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { API_ROOT, POST_API_ROOT } = require("../const");
 const { withAuthQuery, buildHeaders, nested, readBody, requestJson } = require("./client");
+const { request, buildMultipart } = require("./http");
 
 /**
  * 从上传接口响应里取出 sources 路径。
@@ -41,14 +42,18 @@ function pickSources(payload) {
 async function uploadPackage(options, auth) {
   const bytes = fs.readFileSync(options.file);
   const filename = path.basename(options.file);
-  const form = new FormData();
-  form.append("pluginId", String(options.pluginId));
-  form.append("sources", new Blob([bytes], { type: "application/octet-stream" }), filename);
+  const form = buildMultipart([
+    { name: "pluginId", value: String(options.pluginId) },
+    { name: "sources", value: bytes, filename, contentType: "application/octet-stream" }
+  ]);
 
-  const response = await fetch(withAuthQuery(`${POST_API_ROOT}/plugin/sources/upload`, auth), {
+  const response = await request(withAuthQuery(`${POST_API_ROOT}/plugin/sources/upload`, auth), {
     method: "POST",
-    headers: buildHeaders(options.productId, auth.cookie, { accept: "*/*" }),
-    body: form
+    headers: buildHeaders(options.productId, auth.cookie, {
+      accept: "*/*",
+      "content-type": form.contentType
+    }),
+    body: form.body
   });
   return readBody(response, "上传安装包");
 }
