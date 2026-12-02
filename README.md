@@ -14,7 +14,7 @@ npm install -g @zebr/miot-cli
 
 在插件项目目录执行。打包用当前目录名，上传用 `--model`。不传 `--model` 时，读取该项目 `README.md` 里的 `model:`。
 
-登录态写在本包目录的 `.iot-auth.local.json`，默认是空 cookie。这个文件不会打进 npm 包。
+登录态写在用户目录 `~/.miot-cli/.iot-auth.local.json`。这个文件不会打进 npm 包，也不会写进 `node_modules`，升级命令不会把它清掉。第一次使用前先执行 `miot --set-cookie`。
 
 ### 完整上传
 
@@ -62,7 +62,7 @@ miot --start-test --model xxx.xxx.xxx
 
 ### 更新登录态
 
-把整段 Cookie 写入 `.iot-auth.local.json` 后退出。不打包、不上传。整段内容需要放在一对引号里。
+把整段 Cookie 写入 `~/.miot-cli/.iot-auth.local.json` 后退出。不打包、不上传。整段内容需要放在一对引号里。目录不存在时会自动创建。
 
 ```bash
 miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."

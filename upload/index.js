@@ -4,7 +4,8 @@
  *
  * 登录由人工在浏览器完成。脚本不打开登录页。
  * 凭证文件只需整段 Cookie，userId 和 xiaomiiot_ph 从 Cookie 里取。
- * 登录态放在仓库根目录 .iot-auth.local.json。默认 cookie 为空，填写后不要提交。
+ * 在本仓库执行时，登录态放在仓库根目录 .iot-auth.local.json。
+ * npm 全局安装后改为用户目录 ~/.miot-cli/.iot-auth.local.json，不写进 node_modules。
  *
  * 打包用当前目录名。上传用 --model，不传则读该目录 README.md 的 model。
  * 安装包默认是 build/publish.mpkg。不在项目目录时，用 --project 指定项目路径。

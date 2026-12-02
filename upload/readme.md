@@ -1,6 +1,6 @@
 # 插件上传说明
 
-`miot` 把 `build/publish.mpkg` 上传到小米 IoT 开发者平台，并创建一条自定义插件版本。仓库放在哪都可以，安装后命令名都是 `miot`。登录在浏览器里完成，Cookie 写在仓库根目录的 `.iot-auth.local.json`。这份文件默认是空 cookie，填入真实登录态后不要提交。
+`miot` 把 `build/publish.mpkg` 上传到小米 IoT 开发者平台，并创建一条自定义插件版本。仓库放在哪都可以，安装后命令名都是 `miot`。登录在浏览器里完成。在本仓库里直接执行时，Cookie 写在仓库根目录的 `.iot-auth.local.json`，填入真实登录态后不要提交。`npm install -g` 之后写到用户目录 `~/.miot-cli/.iot-auth.local.json`，避免写进 `node_modules` 后被升级清掉。
 
 在本仓库执行一次：
 
@@ -14,7 +14,7 @@ npm link
 
 1. 在对应的插件项目目录里执行上传脚本。打包用当前目录名，上传用 `--model`。例如当前目录是 `.../projects/bull.bhf_light.yub01`、参数是 `--model xxx.xxx.xxx` 时，先执行 `npm run publish bull.bhf_light.yub01`，再按 `xxx.xxx.xxx` 上传，并打印新生成的 `build/publish.mpkg` 的修改时间。
 2. 在浏览器登录 [iot.mi.com](https://iot.mi.com)。
-3. 执行 `miot --set-cookie`，把已登录请求的整段 Cookie 写入仓库根目录的 `.iot-auth.local.json`。文件默认是 `{ "cookie": "" }`，填入后不要提交。
+3. 执行 `miot --set-cookie`，把已登录请求的整段 Cookie 写入登录态。在本仓库执行时写到仓库根目录的 `.iot-auth.local.json`，填入后不要提交。全局安装的 `miot` 写到 `~/.miot-cli/.iot-auth.local.json`。
 
 ## Cookie
 
@@ -114,7 +114,7 @@ miot --start-test --model xxx.xxx.xxx
 miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
 ```
 
-整段 Cookie 需要放在一对引号里。脚本检查 `serviceToken`、`userId`、`xiaomiiot_ph` 都在之后，写入仓库根目录 `.iot-auth.local.json` 的 `cookie` 字段，然后结束。
+整段 Cookie 需要放在一对引号里。脚本检查 `serviceToken`、`userId`、`xiaomiiot_ph` 都在之后，写入登录态文件的 `cookie` 字段，然后结束。本仓库执行写仓库根目录 `.iot-auth.local.json`；全局安装写 `~/.miot-cli/.iot-auth.local.json`。
 
 ## 每条命令的执行流程
 
@@ -125,7 +125,7 @@ miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
 完整上传。先打包，再查询、传包、提交版本。
 
 1. 用当前目录名打包。在 `projects/bull.bhf_light.yub01` 里执行时，会在找到的 SDK 根目录执行 `npm run publish bull.bhf_light.yub01`。打包过程原样打印。成功后打印 `build/publish.mpkg` 的修改时间和大小，再继续。
-2. 读取仓库根目录 `.iot-auth.local.json` 的整段 Cookie，解析出 `userId`、`xiaomiiot_ph`。缺少 `serviceToken`、`userId` 或 `xiaomiiot_ph` 时在这里失败。
+2. 读取登录态里的整段 Cookie，解析出 `userId`、`xiaomiiot_ph`。本仓库执行读仓库根目录 `.iot-auth.local.json`，全局安装读 `~/.miot-cli/.iot-auth.local.json`。文件不存在，或缺少 `serviceToken`、`userId`、`xiaomiiot_ph` 时在这里失败。
 3. 请求企业组列表 `userGroupList`。用型号第一段 `carrie` 匹配 `shortName`，必须恰好一家。
 4. 调用 `setCurrEnterprise`，把当前企业切到开利（`groupId=19832`）。这一步会改服务器上的当前企业。脚本再在本次请求的 Cookie 里写入 `Key_Org_Id=19832`、`Key_Obj_Key=carrie.airc.xiaoz1`。
 5. 用完整型号搜索产品，只保留 `shortName` 完全等于 `carrie.airc.xiaoz1` 的一条，得到 `productId=84881`。
