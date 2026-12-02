@@ -97,6 +97,8 @@ miot --changelog "修复首页文案" --file build/publish.mpkg
 | `--test-delay`   | 提交后等待多少分钟再开启测试，默认 10 |
 | `--set-cookie`   | 把整段 Cookie 写入登录态文件后退出。不打包、不上传 |
 | `--start-test`   | 按 `--model` 为最新版本开启测试。不打包、不上传 |
+| `-h`、`-help`    | 显示帮助后退出 |
+| `-v`、`-version` | 显示版本号后退出 |
 
 只为指定型号开启测试，不打包、不上传：
 

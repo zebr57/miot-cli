@@ -25,15 +25,55 @@
  *   miot --project /path/to/project
  *   miot --set-cookie "serviceToken=...; userId=...; xiaomiiot_ph=..."
  *   miot --start-test --model bull.bhf_light.yub04
+ *   miot -h
+ *   miot -v
  */
 
 const fs = require("fs");
 const path = require("path");
+const pkg = require("../package.json");
 const { loadAuth, saveAuthCookie } = require("./utils/auth");
 const { switchGroup, findProduct, findPlugin } = require("./utils/resolve");
 const { packProject } = require("./utils/pack");
 const { pickSources, uploadPackage, createVersion } = require("./utils/publish");
 const { startTestAfterUpload, startTestForModel } = require("./utils/test");
+
+/** 帮助。同时接受 -h、-help、--help。 */
+const HELP_FLAGS = new Set(["-h", "-help", "--help"]);
+/** 版本。同时接受 -v、-version、--version。 */
+const VERSION_FLAGS = new Set(["-v", "-version", "--version"]);
+
+/** 打印版本号后退出，不继续打包或上传。 */
+function printVersion() {
+  console.log(`${pkg.name} ${pkg.version}`);
+}
+
+/** 打印全部指令说明后退出。 */
+function printHelp() {
+  console.log(`${pkg.name} ${pkg.version}`);
+  console.log("");
+  console.log("在插件项目目录执行。打包用当前目录名，上传用 --model。");
+  console.log("");
+  console.log("用法：");
+  console.log("  miot                                      打包、上传并在 10 分钟后开启测试");
+  console.log("  miot --model <型号> --changelog <说明>    指定上传型号和更新说明");
+  console.log("  miot --prepare-only                       只查询企业组、产品和扩展程序");
+  console.log("  miot --skip-test                          上传后不开启测试");
+  console.log("  miot --test-delay <分钟>                  提交后等待多少分钟再开启测试，默认 10");
+  console.log("  miot --start-test --model <型号>          只为该型号最新版本开启测试");
+  console.log("  miot --set-cookie \"<整段 Cookie>\"         更新登录态后退出");
+  console.log("  miot -h | -help                           显示帮助");
+  console.log("  miot -v | -version                        显示版本");
+  console.log("");
+  console.log("参数：");
+  console.log("  --model         上传或开启测试使用的型号。不传则读项目 README.md");
+  console.log("  --changelog     本次版本更新说明");
+  console.log("  --project       插件项目目录。不传则使用当前目录");
+  console.log("  --file          安装包路径。完整上传会先打包，实际上传刚生成的包");
+  console.log("  --group-id      指定企业组");
+  console.log("  --product-id    指定产品 ID");
+  console.log("  --plugin-id     指定扩展程序 ID");
+}
 
 /** 业务参数。产品 ID、插件 ID、企业组默认按项目 model 查询，命令行可覆盖。 */
 const DEFAULTS = {
@@ -43,7 +83,7 @@ const DEFAULTS = {
   groupId: null,
   modelPluginPattern: 1,
   packType: 1,
-  changeLog: "问题修改222",
+  changeLog: "问题修改",
   file: "",
   project: "",
   prepareOnly: false,
@@ -159,7 +199,16 @@ function readProjectModel(projectRoot) {
 }
 
 async function main() {
-  const options = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (argv.some((arg) => HELP_FLAGS.has(arg))) {
+    printHelp();
+    return;
+  }
+  if (argv.some((arg) => VERSION_FLAGS.has(arg))) {
+    printVersion();
+    return;
+  }
+  const options = parseArgs(argv);
   if (options.setCookie) {
     const saved = saveAuthCookie(options.setCookie);
     console.log(`已更新 Cookie：${saved.file}`);
