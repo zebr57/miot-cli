@@ -22,6 +22,8 @@ const TEST_TYPE_ALL_USERS = 2;
 const EXTRA_WAIT_MS = 10 * 60 * 1000;
 /** 继续查询时的间隔。 */
 const POLL_MS = 30 * 1000;
+/** 版本列表遇到 HTTP 401 时，额外再查的次数。 */
+const LIST_UNAUTHORIZED_RETRIES = 3;
 
 /**
  * @param {number} ms
@@ -50,11 +52,22 @@ async function sleepWithCountdown(ms, label) {
  * @param {string} productId
  */
 async function listPackages(auth, pluginId, productId) {
-  const { payload } = await requestJson("获取插件版本列表", `${API_ROOT}/productcenter/rnPlugin/package/list/get`, auth, {
-    productId,
-    params: { pluginId }
-  });
-  return Array.isArray(payload.result) ? payload.result : [];
+  for (let attempt = 0; attempt <= LIST_UNAUTHORIZED_RETRIES; attempt += 1) {
+    try {
+      const { payload } = await requestJson("获取插件版本列表", `${API_ROOT}/productcenter/rnPlugin/package/list/get`, auth, {
+        productId,
+        params: { pluginId }
+      });
+      return Array.isArray(payload.result) ? payload.result : [];
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const unauthorized = message.includes("HTTP 401");
+      if (!unauthorized || attempt === LIST_UNAUTHORIZED_RETRIES) throw error;
+      console.log(`获取插件版本列表 HTTP 401，30 秒后再次查询（${attempt + 1}/${LIST_UNAUTHORIZED_RETRIES}）`);
+      await sleep(POLL_MS);
+    }
+  }
+  throw new Error("获取插件版本列表 HTTP 401，重试后仍失败");
 }
 
 /**
